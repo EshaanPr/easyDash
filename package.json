@@ -35,7 +35,7 @@
     "@vitest/ui": "^4.0.7",
     "concurrently": "^8.2.2",
     "cross-env": "^7.0.3",
-    "electron": "^39.2.3",
+    "electron": "^39.8.3",
     "electron-builder": "^24.9.1",
     "eslint": "^8.56.0",
     "eslint-plugin-react": "^7.33.2",
