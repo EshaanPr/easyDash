@@ -1,6 +1,6 @@
 import { useState, memo } from "react";
 import PropTypes from "prop-types";
-import { sanitizeMessage } from "../../utils/sanitize";
+import { truncateMessage } from "../../utils/sanitize";
 import {
   Box,
   Paper,
@@ -291,7 +291,7 @@ function MessageBubble({
           component="div"
           sx={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}
         >
-          {sanitizeMessage(message.content)}
+          {truncateMessage(message.content)}
         </Typography>
 
         {message.edited_at && (
