@@ -70,6 +70,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "credentialStore.js",
       "schema.sql",
       "dist/**/*"
     ],
