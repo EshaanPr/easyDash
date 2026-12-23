@@ -96,6 +96,14 @@ class MatrixService {
     throw new Error(result.error || "Login failed");
   }
 
+  /**
+   * How the saved login is protected on this computer, or null if unknown
+   */
+  async getCredentialStatus() {
+    if (!window.electronAPI) return null;
+    return await window.electronAPI.matrixCredentialStatus();
+  }
+
   async sendMessage(roomId, message) {
     this._requireConnection();
     const result = await window.electronAPI.matrixSendMessage(roomId, message);

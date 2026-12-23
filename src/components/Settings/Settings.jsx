@@ -28,6 +28,14 @@ import database from "../../services/database";
 import matrixService from "../../services/matrix";
 import { ThemeContext } from "../../context/ThemeContext";
 
+function describeLoginStorage(status) {
+  if (!status) return "";
+  if (!status.encryptionAvailable) {
+    return "No system keyring was found, so your login is not saved to disk. You will need to connect again each time you open the app.";
+  }
+  return "Your login token is saved on this computer, encrypted with a key held by your operating system.";
+}
+
 function Settings() {
   const [matrixHomeserver, setMatrixHomeserver] = useState("");
   const [matrixUserId, setMatrixUserId] = useState("");
@@ -35,6 +43,7 @@ function Settings() {
   const [showPassword, setShowPassword] = useState(false);
   const [matrixConnecting, setMatrixConnecting] = useState(false);
   const [matrixConnected, setMatrixConnected] = useState(false);
+  const [credentialStatus, setCredentialStatus] = useState(null);
   const { mode, primaryColor, secondaryColor, setMode, updateColors } =
     useContext(ThemeContext);
   const [tempPrimaryColor, setTempPrimaryColor] = useState(primaryColor);
@@ -67,6 +76,7 @@ function Settings() {
           if (creds && creds.accessToken) {
             setMatrixConnected(true);
           }
+          setCredentialStatus(await matrixService.getCredentialStatus());
         } catch (error) {
           console.error("Error checking Matrix connection:", error);
         }
@@ -155,6 +165,7 @@ function Settings() {
 
       // Save settings
       await handleSaveSettings();
+      setCredentialStatus(await matrixService.getCredentialStatus());
     } catch (error) {
       console.error("Matrix connection error:", error);
 
@@ -254,6 +265,13 @@ function Settings() {
           </Alert>
         )}
 
+        {!matrixConnected && credentialStatus?.savedLoginUnreadable && (
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            Your saved login could not be decrypted. If your system keyring is
+            locked, unlock it and restart the app. Otherwise, connect again.
+          </Alert>
+        )}
+
         <TextField
           fullWidth
           label="Homeserver URL"
@@ -341,8 +359,9 @@ function Settings() {
         </Box>
 
         <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-          Configure your Matrix account for encrypted messaging. Your
-          credentials are stored securely.
+          Connect your Matrix account to send and receive messages.{" "}
+          {describeLoginStorage(credentialStatus)} Messages saved on this
+          computer are not encrypted.
         </Typography>
       </Paper>
 

@@ -1,9 +1,10 @@
-const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const Store = require('electron-store');
 const sqlite3 = require('sqlite3').verbose();
 const sdk = require('matrix-js-sdk');
+const { createCredentialStore, CREDENTIALS_KEY } = require('./credentialStore');
 
 // Init store with fallback for corrupted config
 let store;
@@ -28,6 +29,7 @@ try {
   });
   store = new Store({ defaults: {} });
 }
+const credentialStore = createCredentialStore({ store, safeStorage });
 let mainWindow;
 let db;
 let matrixClient = null;
@@ -197,6 +199,11 @@ function createWindow() {
 
 // App lifecycle
 app.whenReady().then(() => {
+  try {
+    credentialStore.migrate();
+  } catch (e) {
+    console.error('Matrix login migration failed:', e.message);
+  }
   initDatabase();
   createWindow();
   app.on('activate', () => {
@@ -237,6 +244,8 @@ function validateStoreKey(key) {
   if (typeof key !== 'string') throw new Error('Key must be a string');
   if (!key.length || key.length > 256) throw new Error('Invalid key length');
   if (key.includes('..') || key.includes('/') || key.includes('\\')) throw new Error('Invalid key format');
+  // electron-store reads dots as nested paths, which would bypass token encryption
+  if (key.startsWith(`${CREDENTIALS_KEY}.`)) throw new Error('Invalid key format');
   return key;
 }
 
@@ -267,26 +276,35 @@ function checkRateLimit(handler, event) {
 // Store IPC handlers
 ipcMain.handle('store-get', async (event, key) => {
   checkRateLimit('store-get', event);
-  return store.get(validateStoreKey(key));
+  validateStoreKey(key);
+  return key === CREDENTIALS_KEY ? credentialStore.get() : store.get(key);
 });
 
 ipcMain.handle('store-set', async (event, key, value) => {
   checkRateLimit('store-set', event);
-  store.set(validateStoreKey(key), validateStoreValue(value));
+  validateStoreKey(key);
+  validateStoreValue(value);
+  if (key === CREDENTIALS_KEY) credentialStore.save(value);
+  else store.set(key, value);
   return true;
 });
 
 ipcMain.handle('store-delete', async (event, key) => {
   checkRateLimit('store-delete', event);
-  store.delete(validateStoreKey(key));
+  validateStoreKey(key);
+  if (key === CREDENTIALS_KEY) credentialStore.clear();
+  else store.delete(key);
   return true;
 });
 
 ipcMain.handle('store-clear', async (event) => {
   checkRateLimit('store-clear', event);
+  credentialStore.clear();
   store.clear();
   return true;
 });
+
+ipcMain.handle('matrix-credential-status', async () => credentialStore.status());
 
 // SQL param sanitization
 function sanitizeSQLParams(params) {
@@ -426,7 +444,7 @@ ipcMain.handle('matrix-login', async (event, homeserverUrl, username, password) 
     const tempClient = sdk.createClient({ baseUrl: homeserverUrl });
 
     const response = await tempClient.loginWithPassword(username, password);
-    store.set('matrix_credentials', { homeserverUrl, accessToken: response.access_token, userId: response.user_id });
+    credentialStore.save({ homeserverUrl, accessToken: response.access_token, userId: response.user_id });
 
     matrixClient = sdk.createClient({ baseUrl: homeserverUrl, accessToken: response.access_token, userId: response.user_id });
 

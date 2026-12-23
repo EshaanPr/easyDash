@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Matrix
   matrixLogin: (homeserverUrl, username, password) => ipcRenderer.invoke('matrix-login', homeserverUrl, username, password),
   matrixInitialize: (homeserverUrl, accessToken, userId) => ipcRenderer.invoke('matrix-initialize', homeserverUrl, accessToken, userId),
+  matrixCredentialStatus: () => ipcRenderer.invoke('matrix-credential-status'),
   matrixGetRooms: () => ipcRenderer.invoke('matrix-get-rooms'),
   matrixSendMessage: (roomId, message) => ipcRenderer.invoke('matrix-send-message', roomId, message),
   matrixEditMessage: (roomId, eventId, newContent) => ipcRenderer.invoke('matrix-edit-message', roomId, eventId, newContent),
