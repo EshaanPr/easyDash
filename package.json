@@ -70,9 +70,11 @@
     "files": [
       "main.js",
       "preload.js",
+      "schema.sql",
       "dist/**/*"
     ],
     "linux": {
+      "maintainer": "EshaanPr <35065441+EshaanPr@users.noreply.github.com>",
       "target": [
         "AppImage",
         "deb"
