@@ -907,7 +907,7 @@ function generateICalContent(events) {
     
     if (event.all_day) {
       lines.push(`DTSTART;VALUE=DATE:${formatICalDate(new Date(event.start_time))}`);
-      lines.push(`DTEND;VALUE=DATE:${formatICalDate(new Date(event.end_time))}`);
+      lines.push(`DTEND;VALUE=DATE:${formatICalDate(getAllDayExclusiveEnd(event))}`);
     } else {
       lines.push(`DTSTART:${formatICalDateTime(new Date(event.start_time))}`);
       lines.push(`DTEND:${formatICalDateTime(new Date(event.end_time))}`);
@@ -930,6 +930,16 @@ function generateICalContent(events) {
 
   lines.push('END:VCALENDAR');
   return lines.join('\r\n');
+}
+
+// iCalendar's all-day DTEND is exclusive: it names the day after the last day.
+// Imported events already end at that midnight; events made in the app end at 23:59.
+function getAllDayExclusiveEnd(event) {
+  const start = new Date(event.start_time);
+  const end = new Date(event.end_time);
+  const endDay = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+  if (end > start && end.getTime() === endDay.getTime()) return end;
+  return new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1);
 }
 
 function formatICalDateTime(date) {
