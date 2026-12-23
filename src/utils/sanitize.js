@@ -1,27 +1,10 @@
-// Escape HTML special characters
-export function sanitizeHTML(input) {
-  if (typeof input !== "string") {
-    return "";
-  }
-
-  // Escape HTML special characters
-  const map = {
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#x27;",
-    "/": "&#x2F;",
-  };
-
-  return input.replace(/[&<>"'/]/g, (char) => map[char]);
-}
-
-// Sanitize message with length limit
-export function sanitizeMessage(content) {
+// Limit the length of a message for display.
+// Do not HTML-escape here: React escapes text when it renders it, so escaping
+// first would show codes like &#x27; to the user.
+export function truncateMessage(content) {
   if (typeof content !== "string") return "";
-  if (content.length > 50000) content = content.substring(0, 50000) + "... (truncated)";
-  return sanitizeHTML(content);
+  if (content.length > 50000) return content.substring(0, 50000) + "... (truncated)";
+  return content;
 }
 
 // Validate and sanitize Matrix message input

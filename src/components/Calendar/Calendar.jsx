@@ -24,6 +24,7 @@ import FileUploadIcon from "@mui/icons-material/FileUpload";
 import FileDownloadIcon from "@mui/icons-material/FileDownload";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import sqlite from "../../services/sqlite";
+import { isEventOnDay } from "../../utils/calendarDates";
 import EventDialog from "./EventDialog";
 import EventDetailsDialog from "./EventDetailsDialog";
 
@@ -344,16 +345,7 @@ function Calendar() {
    * Get events for a specific date
    */
   const getEventsForDate = useCallback(
-    (date) => {
-      const dateStr = date.toISOString().split("T")[0];
-      return events.filter((event) => {
-        const eventStart = new Date(event.start_time)
-          .toISOString()
-          .split("T")[0];
-        const eventEnd = new Date(event.end_time).toISOString().split("T")[0];
-        return dateStr >= eventStart && dateStr <= eventEnd;
-      });
-    },
+    (date) => events.filter((event) => isEventOnDay(event, date)),
     [events],
   );
 
